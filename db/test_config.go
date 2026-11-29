@@ -116,7 +116,9 @@ func DeleteAllChats() {
 }
 
 func DeleteAllBounties() {
-	TestDB.db.Exec("DELETE FROM bounty")
+	// GORM pluralizes struct names; the underlying table for NewBounty is "bounties".
+	// Deleting from the correct table ensures a clean state for each test suite.
+	TestDB.db.Exec("DELETE FROM bounties")
 }
 
 func DeleteAllFeatureStories() {
