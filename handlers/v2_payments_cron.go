@@ -42,6 +42,9 @@ func InitV2PaymentsCron() {
 
 				db.DB.UpdateBountyPaymentStatuses(bounty)
 				log.Println("Bounty Payment Statuses Updated =================================", bounty)
+				
+				// Send notification to user about payment completion
+				sendPaymentNotification(bounty, payment)
 			} else if tagResult.Status == db.PaymentPending {
 				log.Println("Payment Status From V2 BOT IS Pending =================================", payment)
 				if payment.PaymentStatus == db.PaymentPending {
@@ -73,11 +76,73 @@ func InitV2PaymentsCron() {
 				}
 
 				log.Println("Bounty Payment Statuses Updated After Failed Payment ================================================", bounty)
-
+				
+				// Log failed payment notification
+				logFailedPaymentNotification(bounty, payment)
 			} else {
 				log.Println("Payment Status From V2 BOT IS Unknown ================================================", payment, tagResult)
 			}
 		}
+	}
+}
+
+func sendPaymentNotification(bounty db.Bounty, payment db.PaymentHistory) {
+	// Get user profile from database
+	userProfile := db.DB.GetUserProfileByBountyId(bounty.ID)
+	if userProfile == nil {
+		log.Printf("Could not find user profile for bounty ID: %d ================================================", bounty.ID)
+		return
+	}
+	
+	// Create notification message
+	message := fmt.Sprintf("Your payment for bounty %s has been completed successfully.", bounty.Title)
+	
+	// Store notification in database
+	notification := db.Notification{
+		UserID:    userProfile.UserID,
+		Type:      "payment_completed",
+		Title:     "Payment Completed",
+		Message:   message,
+		BountyID:  bounty.ID,
+		Status:    "unread",
+		CreatedAt: time.Now(),
+	}
+	
+	err := db.DB.CreateNotification(&notification)
+	if err != nil {
+		log.Printf("Could not create payment notification for user ID: %d, Error: %s ================================================", userProfile.UserID, err)
+	} else {
+		log.Printf("Payment notification sent to user ID: %d ================================================", userProfile.UserID)
+	}
+}
+
+func logFailedPaymentNotification(bounty db.Bounty, payment db.PaymentHistory) {
+	// Get user profile from database
+	userProfile := db.DB.GetUserProfileByBountyId(bounty.ID)
+	if userProfile == nil {
+		log.Printf("Could not find user profile for bounty ID: %d ================================================", bounty.ID)
+		return
+	}
+	
+	// Create notification message
+	message := fmt.Sprintf("Your payment for bounty %s has failed. Please contact support for assistance.", bounty.Title)
+	
+	// Store notification in database
+	notification := db.Notification{
+		UserID:    userProfile.UserID,
+		Type:      "payment_failed",
+		Title:     "Payment Failed",
+		Message:   message,
+		BountyID:  bounty.ID,
+		Status:    "unread",
+		CreatedAt: time.Now(),
+	}
+	
+	err := db.DB.CreateNotification(&notification)
+	if err != nil {
+		log.Printf("Could not create failed payment notification for user ID: %d, Error: %s ================================================", userProfile.UserID, err)
+	} else {
+		log.Printf("Failed payment notification logged for user ID: %d ================================================", userProfile.UserID)
 	}
 }
 
