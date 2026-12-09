@@ -1,4 +1,3 @@
-
 -- TRIBES
 
 CREATE TABLE tribes (
@@ -143,3 +142,15 @@ CREATE TABLE connectioncodes {
   is_used boolean,
   date_created timestamptz
 }
+
+-- BOUNTY BOT BUDGETS
+CREATE TABLE bounty_bot_budgets (
+  id SERIAL PRIMARY KEY,
+  tribe_uuid TEXT NOT NULL,
+  authorized_pubkeys TEXT[] NOT NULL,
+  budget BIGINT NOT NULL,
+  total_paid BIGINT DEFAULT 0,
+  total_inprogress BIGINT DEFAULT 0,
+  created timestamptz,
+  updated timestamptz
+);
